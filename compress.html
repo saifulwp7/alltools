@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compress PDF - PDF Tools</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .drag-area { transition: all 0.3s ease; }
+        .drag-area.dragover { 
+            border-color: #ef4444; 
+            background-color: #fef2f2; 
+            transform: scale(1.02);
+        }
+        .file-item { animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .progress-bar { transition: width 0.3s ease; }
+        .compression-option { transition: all 0.3s ease; }
+        .compression-option:hover { transform: translateY(-2px); }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <a href="index.php" class="flex-shrink-0">
+                        <h1 class="text-2xl font-bold text-gray-900">
+                            <i class="fas fa-file-pdf text-red-500 mr-2"></i>
+                            PDF Tools
+                        </h1>
+                    </a>
+                    <div class="ml-6">
+                        <span class="text-gray-500">/</span>
+                        <span class="ml-2 text-gray-700 font-medium">Compress PDF</span>
+                    </div>
+                </div>
+                <a href="index.php" class="text-gray-600 hover:text-blue-600 transition-colors">
+                    <i class="fas fa-arrow-left mr-2"></i>
+                    Back to Tools
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-6xl mx-auto py-8 px-4">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">Compress PDF</h1>
+            <p class="text-gray-600">
+                Reduce file size while <span class="text-red-600 font-medium">optimizing for quality</span>. Make your PDFs smaller and easier to share.
+            </p>
+        </div>
+
+        <!-- Upload Area -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mb-8">
+            <div id="uploadArea" class="drag-area border-2 border-dashed border-gray-300 rounded-xl p-16 text-center cursor-pointer hover:border-red-400 transition-colors">
+                <div id="uploadContent">
+                    <h3 class="text-xl font-semibold text-gray-700 mb-4">Select PDF file</h3>
+                    <p class="text-gray-500 mb-6">or drop file here</p>
+                    <button type="button" class="bg-red-500 text-white px-8 py-3 rounded-lg hover:bg-red-600 transition-colors font-medium">
+                        Select PDF file
+                    </button>
+                </div>
+                <input type="file" id="fileInput" accept=".pdf" class="hidden">
+            </div>
+            
+            <!-- Cloud Storage Options -->
+            <div class="mt-6">
+                <p class="text-center text-gray-500 text-sm mb-4">or add from</p>
+                <div class="flex justify-center space-x-4">
+                    <button class="flex items-center px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                        <i class="fab fa-google-drive text-blue-500 mr-2"></i>
+                        <span class="text-sm text-gray-700">Google Drive</span>
+                    </button>
+                    <button class="flex items-center px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                        <i class="fab fa-dropbox text-blue-600 mr-2"></i>
+                        <span class="text-sm text-gray-700">Dropbox</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- File Info & Compression Options -->
+        <div id="compressionOptions" class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mb-8 hidden">
+            <!-- File Info -->
+            <div id="fileInfo" class="bg-gray-50 rounded-lg p-4 mb-8">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center">
+                        <i class="fas fa-file-pdf text-red-500 text-2xl mr-4"></i>
+                        <div>
+                            <div id="fileName" class="font-medium text-gray-900"></div>
+                            <div id="fileSize" class="text-sm text-gray-500"></div>
+                        </div>
+                    </div>
+                    <button onclick="pdfCompressor.removeFile()" class="text-red-500 hover:text-red-700">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <h3 class="text-xl font-semibold text-gray-900 mb-6">Choose compression level</h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="compression-option border-2 border-gray-200 rounded-lg p-6 cursor-pointer hover:border-red-400 transition-colors" data-level="low">
+                    <div class="text-center">
+                        <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-leaf text-green-600 text-xl"></i>
+                        </div>
+                        <h4 class="font-semibold text-gray-900 mb-2">Low Compression</h4>
+                        <p class="text-sm text-gray-600 mb-3">Best quality, larger file size</p>
+                        <div class="text-xs text-gray-500">
+                            <div>Quality: High</div>
+                            <div>Size reduction: ~20%</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="compression-option border-2 border-red-500 bg-red-50 rounded-lg p-6 cursor-pointer" data-level="medium">
+                    <div class="text-center">
+                        <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-balance-scale text-yellow-600 text-xl"></i>
+                        </div>
+                        <h4 class="font-semibold text-gray-900 mb-2">Medium Compression</h4>
+                        <p class="text-sm text-gray-600 mb-3">Good balance of quality and size</p>
+                        <div class="text-xs text-gray-500">
+                            <div>Quality: Good</div>
+                            <div>Size reduction: ~50%</div>
+                        </div>
+                        <div class="mt-2">
+                            <span class="bg-red-500 text-white px-2 py-1 rounded text-xs">Recommended</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="compression-option border-2 border-gray-200 rounded-lg p-6 cursor-pointer hover:border-red-400 transition-colors" data-level="high">
+                    <div class="text-center">
+                        <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-compress-alt text-red-600 text-xl"></i>
+                        </div>
+                        <h4 class="font-semibold text-gray-900 mb-2">High Compression</h4>
+                        <p class="text-sm text-gray-600 mb-3">Smallest file size, lower quality</p>
+                        <div class="text-xs text-gray-500">
+                            <div>Quality: Acceptable</div>
+                            <div>Size reduction: ~70%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Advanced Options -->
+            <div class="border-t pt-6 mb-8">
+                <button id="advancedToggle" class="flex items-center text-gray-600 hover:text-gray-800 transition-colors">
+                    <i class="fas fa-cog mr-2"></i>
+                    <span>Advanced Options</span>
+                    <i class="fas fa-chevron-down ml-2 transform transition-transform" id="advancedIcon"></i>
+                </button>
+                
+                <div id="advancedOptions" class="mt-4 hidden">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Image Quality</label>
+                            <select class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500">
+                                <option value="high">High (300 DPI)</option>
+                                <option value="medium" selected>Medium (150 DPI)</option>
+                                <option value="low">Low (72 DPI)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Color Space</label>
+                            <select class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500">
+                                <option value="rgb" selected>RGB</option>
+                                <option value="grayscale">Grayscale</option>
+                                <option value="cmyk">CMYK</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <label class="flex items-center">
+                            <input type="checkbox" class="w-4 h-4 text-red-600 rounded focus:ring-red-500" checked>
+                            <span class="ml-2 text-sm text-gray-700">Remove metadata</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Compress Button -->
+            <div class="text-right">
+                <button id="compressBtn" class="bg-red-500 text-white px-8 py-3 rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium">
+                    <i class="fas fa-compress mr-2"></i>
+                    Compress PDF
+                </button>
+            </div>
+        </div>
+
+        <!-- Progress -->
+        <div id="progressArea" class="bg-white rounded-2xl shadow-lg p-8 hidden">
+            <div class="text-center mb-6">
+                <i class="fas fa-cog fa-spin text-4xl text-red-600 mb-4"></i>
+                <h3 class="text-xl font-semibold text-gray-900">Compressing your PDF...</h3>
+                <p class="text-gray-600">Please wait while we optimize your document</p>
+            </div>
+            
+            <div class="w-full bg-gray-200 rounded-full h-3">
+                <div id="progressBar" class="progress-bar bg-red-600 h-3 rounded-full" style="width: 0%"></div>
+            </div>
+            <div id="progressText" class="text-center mt-2 text-sm text-gray-600">0%</div>
+        </div>
+
+        <!-- Result -->
+        <div id="resultArea" class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 hidden">
+            <div class="text-center">
+                <h3 class="text-2xl font-bold text-gray-900 mb-4">PDF has been compressed!</h3>
+                
+                <!-- Compression Stats -->
+                <div id="compressionStats" class="bg-green-50 border border-green-200 rounded-lg p-6 mb-8">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                        <div>
+                            <div class="text-2xl font-bold text-green-600" id="originalSize">5.2 MB</div>
+                            <div class="text-sm text-gray-600">Original Size</div>
+                        </div>
+                        <div>
+                            <i class="fas fa-arrow-right text-gray-400 text-xl"></i>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-green-600" id="compressedSize">2.1 MB</div>
+                            <div class="text-sm text-gray-600">Compressed Size</div>
+                        </div>
+                    </div>
+                    <div class="mt-4 text-center">
+                        <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium" id="compressionRatio">
+                            60% size reduction
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="flex justify-center mb-6">
+                    <button onclick="pdfCompressor.reset()" class="bg-gray-100 hover:bg-gray-200 p-2 rounded-lg mr-2">
+                        <i class="fas fa-arrow-left text-gray-600"></i>
+                    </button>
+                    <a id="downloadBtn" href="#" class="bg-red-500 text-white px-8 py-3 rounded-lg hover:bg-red-600 transition-colors font-medium">
+                        <i class="fas fa-download mr-2"></i>
+                        Download compressed PDF
+                    </a>
+                    <div class="flex ml-2 space-x-1">
+                        <button class="bg-red-100 hover:bg-red-200 p-2 rounded-lg">
+                            <i class="fas fa-times text-red-600"></i>
+                        </button>
+                        <button class="bg-red-100 hover:bg-red-200 p-2 rounded-lg">
+                            <i class="fas fa-share text-red-600"></i>
+                        </button>
+                        <button class="bg-red-100 hover:bg-red-200 p-2 rounded-lg">
+                            <i class="fas fa-info text-red-600"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Continue to section -->
+                <div class="border-t pt-8">
+                    <h4 class="text-lg font-semibold text-gray-900 mb-6">Continue to...</h4>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <a href="merge.html" class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                            <div class="w-8 h-8 bg-blue-100 rounded flex items-center justify-center mr-3">
+                                <i class="fas fa-object-group text-blue-600 text-sm"></i>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700">Merge PDF</span>
+                        </a>
+                        <a href="split.html" class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                            <div class="w-8 h-8 bg-orange-100 rounded flex items-center justify-center mr-3">
+                                <i class="fas fa-cut text-orange-600 text-sm"></i>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700">Split PDF</span>
+                        </a>
+                        <a href="pdf-to-word.html" class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                            <div class="w-8 h-8 bg-blue-100 rounded flex items-center justify-center mr-3">
+                                <i class="fas fa-file-word text-blue-600 text-sm"></i>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700">PDF to Word</span>
+                        </a>
+                    </div>
+                    <div class="mt-4 text-center">
+                        <a href="index.php" class="text-red-500 hover:text-red-600 text-sm font-medium">See more</a>
+                    </div>
+                </div>
+                
+                <div class="mt-8">
+                    <button id="newCompressBtn" class="bg-gray-100 text-gray-700 px-6 py-2 rounded-lg hover:bg-gray-200 transition-colors">
+                        <i class="fas fa-plus mr-2"></i>
+                        Compress Another File
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features -->
+        <div class="mt-16">
+            <h2 class="text-2xl font-bold text-gray-900 text-center mb-8">Why Choose Our PDF Compressor?</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="text-center">
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-shield-alt text-blue-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 mb-2">Secure & Private</h3>
+                    <p class="text-gray-600">Your files are processed securely and deleted after 1 hour</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-compress-alt text-green-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 mb-2">Smart Compression</h3>
+                    <p class="text-gray-600">Advanced algorithms maintain quality while reducing size</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-mobile-alt text-purple-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 mb-2">Works Everywhere</h3>
+                    <p class="text-gray-600">Compatible with all devices and browsers</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Compress PDF Tool JavaScript
+        class PDFCompressor {
+            constructor() {
+                this.file = null;
+                this.compressionLevel = 'medium';
+                this.init();
+            }
+            
+            init() {
+                this.setupEventListeners();
+            }
+            
+            setupEventListeners() {
+                const uploadArea = document.getElementById('uploadArea');
+                const fileInput = document.getElementById('fileInput');
+                const compressBtn = document.getElementById('compressBtn');
+                const newCompressBtn = document.getElementById('newCompressBtn');
+                const compressionOptions = document.querySelectorAll('.compression-option');
+                const advancedToggle = document.getElementById('advancedToggle');
+                
+                // Upload area click
+                uploadArea.addEventListener('click', () => fileInput.click());
+                
+                // File input change
+                fileInput.addEventListener('change', (e) => this.handleFile(e.target.files[0]));
+                
+                // Drag and drop
+                uploadArea.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    uploadArea.classList.add('dragover');
+                });
+                
+                uploadArea.addEventListener('dragleave', () => {
+                    uploadArea.classList.remove('dragover');
+                });
+                
+                uploadArea.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    uploadArea.classList.remove('dragover');
+                    this.handleFile(e.dataTransfer.files[0]);
+                });
+                
+                // Compression options
+                compressionOptions.forEach(option => {
+                    option.addEventListener('click', () => this.selectCompressionLevel(option.dataset.level));
+                });
+                
+                // Advanced options toggle
+                advancedToggle.addEventListener('click', () => this.toggleAdvancedOptions());
+                
+                // Compress button
+                compressBtn.addEventListener('click', () => this.compressFile());
+                
+                // New compress button
+                if (newCompressBtn) {
+                    newCompressBtn.addEventListener('click', () => this.reset());
+                }
+            }
+            
+            handleFile(file) {
+                if (!file) return;
+                
+                if (file.type !== 'application/pdf') {
+                    this.showError('Please select a PDF file');
+                    return;
+                }
+                
+                if (file.size > 100 * 1024 * 1024) { // 100MB limit
+                    this.showError('File size must be less than 100MB');
+                    return;
+                }
+                
+                this.file = file;
+                this.showFileInfo();
+                this.showCompressionOptions();
+            }
+            
+            showFileInfo() {
+                document.getElementById('fileName').textContent = this.file.name;
+                document.getElementById('fileSize').textContent = this.formatFileSize(this.file.size);
+            }
+            
+            showCompressionOptions() {
+                document.getElementById('compressionOptions').classList.remove('hidden');
+            }
+            
+            selectCompressionLevel(level) {
+                this.compressionLevel = level;
+                
+                // Update UI
+                document.querySelectorAll('.compression-option').forEach(option => {
+                    option.classList.remove('border-red-500', 'bg-red-50');
+                });
+                
+                document.querySelector(`[data-level="${level}"]`).classList.add('border-red-500', 'bg-red-50');
+            }
+            
+            toggleAdvancedOptions() {
+                const advancedOptions = document.getElementById('advancedOptions');
+                const advancedIcon = document.getElementById('advancedIcon');
+                
+                if (advancedOptions.classList.contains('hidden')) {
+                    advancedOptions.classList.remove('hidden');
+                    advancedIcon.classList.add('rotate-180');
+                } else {
+                    advancedOptions.classList.add('hidden');
+                    advancedIcon.classList.remove('rotate-180');
+                }
+            }
+            
+            async compressFile() {
+                if (!this.file) {
+                    this.showError('Please select a file');
+                    return;
+                }
+                
+                this.showProgress();
+                
+                // Simulate compression process for demo
+                setTimeout(() => {
+                    this.showResult();
+                }, 3000);
+            }
+            
+            showProgress() {
+                document.getElementById('progressArea').classList.remove('hidden');
+                
+                // Simulate progress
+                let progress = 0;
+                const interval = setInterval(() => {
+                    progress += Math.random() * 25;
+                    if (progress > 90) progress = 90;
+                    
+                    document.getElementById('progressBar').style.width = progress + '%';
+                    document.getElementById('progressText').textContent = Math.round(progress) + '%';
+                }, 600);
+                
+                // Store interval for cleanup
+                this.progressInterval = interval;
+            }
+            
+            hideProgress() {
+                document.getElementById('progressArea').classList.add('hidden');
+                if (this.progressInterval) {
+                    clearInterval(this.progressInterval);
+                }
+            }
+            
+            showResult() {
+                this.hideProgress();
+                
+                // Complete progress bar
+                document.getElementById('progressBar').style.width = '100%';
+                document.getElementById('progressText').textContent = '100%';
+                
+                // Calculate compression stats based on level
+                const originalSize = this.file.size;
+                let compressionRatio;
+                
+                switch (this.compressionLevel) {
+                    case 'low':
+                        compressionRatio = 0.2;
+                        break;
+                    case 'medium':
+                        compressionRatio = 0.5;
+                        break;
+                    case 'high':
+                        compressionRatio = 0.7;
+                        break;
+                    default:
+                        compressionRatio = 0.5;
+                }
+                
+                const compressedSize = originalSize * (1 - compressionRatio);
+                const reductionPercent = Math.round(compressionRatio * 100);
+                
+                // Update stats
+                document.getElementById('originalSize').textContent = this.formatFileSize(originalSize);
+                document.getElementById('compressedSize').textContent = this.formatFileSize(compressedSize);
+                document.getElementById('compressionRatio').textContent = `${reductionPercent}% size reduction`;
+                
+                document.getElementById('downloadBtn').href = '#';
+                document.getElementById('resultArea').classList.remove('hidden');
+            }
+            
+            removeFile() {
+                this.file = null;
+                document.getElementById('compressionOptions').classList.add('hidden');
+                document.getElementById('fileInput').value = '';
+            }
+            
+            showError(message) {
+                alert('Error: ' + message);
+            }
+            
+            formatFileSize(bytes) {
+                const units = ['B', 'KB', 'MB', 'GB'];
+                let size = bytes;
+                let unitIndex = 0;
+                
+                while (size >= 1024 && unitIndex < units.length - 1) {
+                    size /= 1024;
+                    unitIndex++;
+                }
+                
+                return Math.round(size * 100) / 100 + ' ' + units[unitIndex];
+            }
+            
+            reset() {
+                this.file = null;
+                this.compressionLevel = 'medium';
+                
+                document.getElementById('compressionOptions').classList.add('hidden');
+                document.getElementById('resultArea').classList.add('hidden');
+                document.getElementById('progressArea').classList.add('hidden');
+                document.getElementById('fileInput').value = '';
+                
+                // Reset compression options
+                document.querySelectorAll('.compression-option').forEach(option => {
+                    option.classList.remove('border-red-500', 'bg-red-50');
+                });
+                document.querySelector('[data-level="medium"]').classList.add('border-red-500', 'bg-red-50');
+                
+                // Reset advanced options
+                document.getElementById('advancedOptions').classList.add('hidden');
+                document.getElementById('advancedIcon').classList.remove('rotate-180');
+            }
+        }
+        
+        // Initialize the PDF compressor
+        const pdfCompressor = new PDFCompressor();
+    </script>
+</body>
+</html>

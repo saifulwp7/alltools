@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Split PDF - PDF Tools</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .drag-area { transition: all 0.3s ease; }
+        .drag-area.dragover { 
+            border-color: #ef4444; 
+            background-color: #fef2f2; 
+            transform: scale(1.02);
+        }
+        .file-item { animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .progress-bar { transition: width 0.3s ease; }
+        .page-preview { transition: all 0.3s ease; }
+        .page-preview:hover { transform: scale(1.05); }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <a href="index.php" class="flex-shrink-0">
+                        <h1 class="text-2xl font-bold text-gray-900">
+                            <i class="fas fa-file-pdf text-red-500 mr-2"></i>
+                            PDF Tools
+                        </h1>
+                    </a>
+                    <div class="ml-6">
+                        <span class="text-gray-500">/</span>
+                        <span class="ml-2 text-gray-700 font-medium">Split PDF</span>
+                    </div>
+                </div>
+                <a href="index.php" class="text-gray-600 hover:text-blue-600 transition-colors">
+                    <i class="fas fa-arrow-left mr-2"></i>
+                    Back to Tools
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-6xl mx-auto py-8 px-4">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">Split PDF</h1>
+            <p class="text-gray-600">
+                Separate one page or a whole set for <span class="text-red-600 font-medium">easy conversion</span> into independent PDF files.
+            </p>
+        </div>
+
+        <!-- Upload Area -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mb-8">
+            <div id="uploadArea" class="drag-area border-2 border-dashed border-gray-300 rounded-xl p-16 text-center cursor-pointer hover:border-red-400 transition-colors">
+                <div id="uploadContent">
+                    <h3 class="text-xl font-semibold text-gray-700 mb-4">Select PDF file</h3>
+                    <p class="text-gray-500 mb-6">or drop file here</p>
+                    <button type="button" class="bg-red-500 text-white px-8 py-3 rounded-lg hover:bg-red-600 transition-colors font-medium">
+                        Select PDF file
+                    </button>
+                </div>
+                <input type="file" id="fileInput" accept=".pdf" class="hidden">
+            </div>
+            
+            <!-- Cloud Storage Options -->
+            <div class="mt-6">
+                <p class="text-center text-gray-500 text-sm mb-4">or add from</p>
+                <div class="flex justify-center space-x-4">
+                    <button class="flex items-center px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                        <i class="fab fa-google-drive text-blue-500 mr-2"></i>
+                        <span class="text-sm text-gray-700">Google Drive</span>
+                    </button>
+                    <button class="flex items-center px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                        <i class="fab fa-dropbox text-blue-600 mr-2"></i>
+                        <span class="text-sm text-gray-700">Dropbox</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Split Options -->
+        <div id="splitOptions" class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mb-8 hidden">
+            <h3 class="text-xl font-semibold text-gray-900 mb-6">Choose how to split</h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="split-option border-2 border-gray-200 rounded-lg p-6 cursor-pointer hover:border-red-400 transition-colors" data-option="pages">
+                    <div class="text-center">
+                        <i class="fas fa-file-alt text-3xl text-red-500 mb-4"></i>
+                        <h4 class="font-semibold text-gray-900 mb-2">Extract pages</h4>
+                        <p class="text-sm text-gray-600">Select specific pages to extract</p>
+                    </div>
+                </div>
+                
+                <div class="split-option border-2 border-gray-200 rounded-lg p-6 cursor-pointer hover:border-red-400 transition-colors" data-option="range">
+                    <div class="text-center">
+                        <i class="fas fa-cut text-3xl text-red-500 mb-4"></i>
+                        <h4 class="font-semibold text-gray-900 mb-2">Split by range</h4>
+                        <p class="text-sm text-gray-600">Define page ranges to split</p>
+                    </div>
+                </div>
+                
+                <div class="split-option border-2 border-gray-200 rounded-lg p-6 cursor-pointer hover:border-red-400 transition-colors" data-option="all">
+                    <div class="text-center">
+                        <i class="fas fa-layer-group text-3xl text-red-500 mb-4"></i>
+                        <h4 class="font-semibold text-gray-900 mb-2">Split all pages</h4>
+                        <p class="text-sm text-gray-600">Each page as separate PDF</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Page Selection Area -->
+            <div id="pageSelection" class="hidden">
+                <div class="flex items-center justify-between mb-6">
+                    <h4 class="text-lg font-semibold text-gray-900">Select pages to extract</h4>
+                    <div class="flex items-center space-x-4">
+                        <button id="selectAllBtn" class="text-sm text-red-600 hover:text-red-700">Select All</button>
+                        <button id="deselectAllBtn" class="text-sm text-gray-600 hover:text-gray-700">Deselect All</button>
+                    </div>
+                </div>
+                
+                <div id="pageGrid" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-8">
+                    <!-- Pages will be populated by JavaScript -->
+                </div>
+            </div>
+            
+            <!-- Range Input Area -->
+            <div id="rangeInput" class="hidden">
+                <h4 class="text-lg font-semibold text-gray-900 mb-4">Define page ranges</h4>
+                <div class="space-y-4 mb-8">
+                    <div class="flex items-center space-x-4">
+                        <label class="text-sm font-medium text-gray-700 w-20">Range 1:</label>
+                        <input type="text" placeholder="e.g., 1-5" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500">
+                        <button class="text-red-600 hover:text-red-700">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <button id="addRangeBtn" class="text-red-600 hover:text-red-700 text-sm font-medium">
+                    <i class="fas fa-plus mr-2"></i>Add another range
+                </button>
+            </div>
+            
+            <!-- Split Button -->
+            <div class="text-right">
+                <button id="splitBtn" class="bg-red-500 text-white px-8 py-3 rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium">
+                    <i class="fas fa-cut mr-2"></i>
+                    Split PDF
+                </button>
+            </div>
+        </div>
+
+        <!-- Progress -->
+        <div id="progressArea" class="bg-white rounded-2xl shadow-lg p-8 hidden">
+            <div class="text-center mb-6">
+                <i class="fas fa-cog fa-spin text-4xl text-red-600 mb-4"></i>
+                <h3 class="text-xl font-semibold text-gray-900">Splitting your PDF...</h3>
+                <p class="text-gray-600">Please wait while we process your document</p>
+            </div>
+            
+            <div class="w-full bg-gray-200 rounded-full h-3">
+                <div id="progressBar" class="progress-bar bg-red-600 h-3 rounded-full" style="width: 0%"></div>
+            </div>
+            <div id="progressText" class="text-center mt-2 text-sm text-gray-600">0%</div>
+        </div>
+
+        <!-- Result -->
+        <div id="resultArea" class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 hidden">
+            <div class="text-center">
+                <h3 class="text-2xl font-bold text-gray-900 mb-4">PDF has been split!</h3>
+                
+                <div id="resultFiles" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mb-8">
+                    <!-- Split files will be populated by JavaScript -->
+                </div>
+                
+                <div class="flex justify-center mb-6">
+                    <button onclick="pdfSplitter.reset()" class="bg-gray-100 hover:bg-gray-200 p-2 rounded-lg mr-2">
+                        <i class="fas fa-arrow-left text-gray-600"></i>
+                    </button>
+                    <button id="downloadAllBtn" class="bg-red-500 text-white px-8 py-3 rounded-lg hover:bg-red-600 transition-colors font-medium">
+                        <i class="fas fa-download mr-2"></i>
+                        Download all files
+                    </button>
+                </div>
+                
+                <!-- Continue to section -->
+                <div class="border-t pt-8">
+                    <h4 class="text-lg font-semibold text-gray-900 mb-6">Continue to...</h4>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <a href="merge.html" class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                            <div class="w-8 h-8 bg-blue-100 rounded flex items-center justify-center mr-3">
+                                <i class="fas fa-object-group text-blue-600 text-sm"></i>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700">Merge PDF</span>
+                        </a>
+                        <a href="compress.html" class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                            <div class="w-8 h-8 bg-green-100 rounded flex items-center justify-center mr-3">
+                                <i class="fas fa-compress text-green-600 text-sm"></i>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700">Compress PDF</span>
+                        </a>
+                        <a href="pdf-to-word.html" class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                            <div class="w-8 h-8 bg-blue-100 rounded flex items-center justify-center mr-3">
+                                <i class="fas fa-file-word text-blue-600 text-sm"></i>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700">PDF to Word</span>
+                        </a>
+                    </div>
+                    <div class="mt-4 text-center">
+                        <a href="index.php" class="text-red-500 hover:text-red-600 text-sm font-medium">See more</a>
+                    </div>
+                </div>
+                
+                <div class="mt-8">
+                    <button id="newSplitBtn" class="bg-gray-100 text-gray-700 px-6 py-2 rounded-lg hover:bg-gray-200 transition-colors">
+                        <i class="fas fa-plus mr-2"></i>
+                        Split Another File
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features -->
+        <div class="mt-16">
+            <h2 class="text-2xl font-bold text-gray-900 text-center mb-8">Why Choose Our PDF Splitter?</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="text-center">
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-shield-alt text-blue-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 mb-2">Secure & Private</h3>
+                    <p class="text-gray-600">Your files are processed securely and deleted after 1 hour</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-bolt text-green-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 mb-2">Lightning Fast</h3>
+                    <p class="text-gray-600">Split PDFs in seconds with our optimized engine</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-mobile-alt text-purple-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 mb-2">Works Everywhere</h3>
+                    <p class="text-gray-600">Compatible with all devices and browsers</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Split PDF Tool JavaScript
+        class PDFSplitter {
+            constructor() {
+                this.file = null;
+                this.splitMode = null;
+                this.selectedPages = [];
+                this.totalPages = 0;
+                this.init();
+            }
+            
+            init() {
+                this.setupEventListeners();
+            }
+            
+            setupEventListeners() {
+                const uploadArea = document.getElementById('uploadArea');
+                const fileInput = document.getElementById('fileInput');
+                const splitBtn = document.getElementById('splitBtn');
+                const newSplitBtn = document.getElementById('newSplitBtn');
+                const splitOptions = document.querySelectorAll('.split-option');
+                
+                // Upload area click
+                uploadArea.addEventListener('click', () => fileInput.click());
+                
+                // File input change
+                fileInput.addEventListener('change', (e) => this.handleFile(e.target.files[0]));
+                
+                // Drag and drop
+                uploadArea.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    uploadArea.classList.add('dragover');
+                });
+                
+                uploadArea.addEventListener('dragleave', () => {
+                    uploadArea.classList.remove('dragover');
+                });
+                
+                uploadArea.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    uploadArea.classList.remove('dragover');
+                    this.handleFile(e.dataTransfer.files[0]);
+                });
+                
+                // Split options
+                splitOptions.forEach(option => {
+                    option.addEventListener('click', () => this.selectSplitMode(option.dataset.option));
+                });
+                
+                // Split button
+                splitBtn.addEventListener('click', () => this.splitFile());
+                
+                // New split button
+                if (newSplitBtn) {
+                    newSplitBtn.addEventListener('click', () => this.reset());
+                }
+                
+                // Select/Deselect all buttons
+                document.getElementById('selectAllBtn')?.addEventListener('click', () => this.selectAllPages());
+                document.getElementById('deselectAllBtn')?.addEventListener('click', () => this.deselectAllPages());
+            }
+            
+            handleFile(file) {
+                if (!file) return;
+                
+                if (file.type !== 'application/pdf') {
+                    this.showError('Please select a PDF file');
+                    return;
+                }
+                
+                if (file.size > 50 * 1024 * 1024) { // 50MB limit
+                    this.showError('File size must be less than 50MB');
+                    return;
+                }
+                
+                this.file = file;
+                this.showSplitOptions();
+                this.generatePagePreviews();
+            }
+            
+            showSplitOptions() {
+                document.getElementById('splitOptions').classList.remove('hidden');
+            }
+            
+            selectSplitMode(mode) {
+                this.splitMode = mode;
+                
+                // Update UI
+                document.querySelectorAll('.split-option').forEach(option => {
+                    option.classList.remove('border-red-500', 'bg-red-50');
+                });
+                
+                document.querySelector(`[data-option="${mode}"]`).classList.add('border-red-500', 'bg-red-50');
+                
+                // Show appropriate input area
+                document.getElementById('pageSelection').classList.add('hidden');
+                document.getElementById('rangeInput').classList.add('hidden');
+                
+                if (mode === 'pages') {
+                    document.getElementById('pageSelection').classList.remove('hidden');
+                } else if (mode === 'range') {
+                    document.getElementById('rangeInput').classList.remove('hidden');
+                }
+            }
+            
+            generatePagePreviews() {
+                // Simulate PDF pages for demo
+                this.totalPages = Math.floor(Math.random() * 20) + 5; // 5-25 pages
+                const pageGrid = document.getElementById('pageGrid');
+                pageGrid.innerHTML = '';
+                
+                for (let i = 1; i <= this.totalPages; i++) {
+                    const pageItem = document.createElement('div');
+                    pageItem.className = 'page-preview border-2 border-gray-200 rounded-lg p-3 cursor-pointer hover:border-red-400 transition-colors';
+                    pageItem.dataset.page = i;
+                    
+                    pageItem.innerHTML = `
+                        <div class="text-center">
+                            <div class="w-full h-24 bg-gray-100 rounded-lg mb-2 flex items-center justify-center border-2 border-dashed border-gray-300">
+                                <i class="fas fa-file-alt text-gray-400 text-xl"></i>
+                            </div>
+                            <div class="text-xs font-medium text-gray-900">Page ${i}</div>
+                            <div class="mt-2">
+                                <input type="checkbox" class="page-checkbox w-4 h-4 text-red-600 rounded focus:ring-red-500">
+                            </div>
+                        </div>
+                    `;
+                    
+                    pageItem.addEventListener('click', () => this.togglePage(i));
+                    pageGrid.appendChild(pageItem);
+                }
+            }
+            
+            togglePage(pageNum) {
+                const pageItem = document.querySelector(`[data-page="${pageNum}"]`);
+                const checkbox = pageItem.querySelector('.page-checkbox');
+                
+                checkbox.checked = !checkbox.checked;
+                
+                if (checkbox.checked) {
+                    pageItem.classList.add('border-red-500', 'bg-red-50');
+                    this.selectedPages.push(pageNum);
+                } else {
+                    pageItem.classList.remove('border-red-500', 'bg-red-50');
+                    this.selectedPages = this.selectedPages.filter(p => p !== pageNum);
+                }
+            }
+            
+            selectAllPages() {
+                this.selectedPages = [];
+                for (let i = 1; i <= this.totalPages; i++) {
+                    this.selectedPages.push(i);
+                    const pageItem = document.querySelector(`[data-page="${i}"]`);
+                    const checkbox = pageItem.querySelector('.page-checkbox');
+                    checkbox.checked = true;
+                    pageItem.classList.add('border-red-500', 'bg-red-50');
+                }
+            }
+            
+            deselectAllPages() {
+                this.selectedPages = [];
+                for (let i = 1; i <= this.totalPages; i++) {
+                    const pageItem = document.querySelector(`[data-page="${i}"]`);
+                    const checkbox = pageItem.querySelector('.page-checkbox');
+                    checkbox.checked = false;
+                    pageItem.classList.remove('border-red-500', 'bg-red-50');
+                }
+            }
+            
+            async splitFile() {
+                if (!this.file || !this.splitMode) {
+                    this.showError('Please select a file and split mode');
+                    return;
+                }
+                
+                if (this.splitMode === 'pages' && this.selectedPages.length === 0) {
+                    this.showError('Please select at least one page');
+                    return;
+                }
+                
+                this.showProgress();
+                
+                // Simulate split process for demo
+                setTimeout(() => {
+                    this.showResult();
+                }, 3000);
+            }
+            
+            showProgress() {
+                document.getElementById('progressArea').classList.remove('hidden');
+                
+                // Simulate progress
+                let progress = 0;
+                const interval = setInterval(() => {
+                    progress += Math.random() * 30;
+                    if (progress > 90) progress = 90;
+                    
+                    document.getElementById('progressBar').style.width = progress + '%';
+                    document.getElementById('progressText').textContent = Math.round(progress) + '%';
+                }, 500);
+                
+                // Store interval for cleanup
+                this.progressInterval = interval;
+            }
+            
+            hideProgress() {
+                document.getElementById('progressArea').classList.add('hidden');
+                if (this.progressInterval) {
+                    clearInterval(this.progressInterval);
+                }
+            }
+            
+            showResult() {
+                this.hideProgress();
+                
+                // Complete progress bar
+                document.getElementById('progressBar').style.width = '100%';
+                document.getElementById('progressText').textContent = '100%';
+                
+                // Generate result files based on split mode
+                const resultFiles = document.getElementById('resultFiles');
+                resultFiles.innerHTML = '';
+                
+                let fileCount = 1;
+                if (this.splitMode === 'pages') {
+                    fileCount = this.selectedPages.length;
+                } else if (this.splitMode === 'all') {
+                    fileCount = this.totalPages;
+                } else {
+                    fileCount = 3; // Default for range mode
+                }
+                
+                for (let i = 1; i <= fileCount; i++) {
+                    const fileItem = document.createElement('div');
+                    fileItem.className = 'bg-gray-50 border border-gray-200 rounded-lg p-4 text-center';
+                    
+                    fileItem.innerHTML = `
+                        <div class="w-full h-20 bg-white rounded-lg mb-3 flex items-center justify-center border-2 border-dashed border-gray-300">
+                            <i class="fas fa-file-pdf text-red-500 text-xl"></i>
+                        </div>
+                        <div class="text-xs font-medium text-gray-900 mb-2">page_${i}.pdf</div>
+                        <button class="bg-red-500 text-white px-3 py-1 rounded text-xs hover:bg-red-600 transition-colors">
+                            <i class="fas fa-download mr-1"></i>Download
+                        </button>
+                    `;
+                    
+                    resultFiles.appendChild(fileItem);
+                }
+                
+                document.getElementById('resultArea').classList.remove('hidden');
+            }
+            
+            showError(message) {
+                alert('Error: ' + message);
+            }
+            
+            reset() {
+                this.file = null;
+                this.splitMode = null;
+                this.selectedPages = [];
+                this.totalPages = 0;
+                
+                document.getElementById('splitOptions').classList.add('hidden');
+                document.getElementById('resultArea').classList.add('hidden');
+                document.getElementById('progressArea').classList.add('hidden');
+                document.getElementById('fileInput').value = '';
+                
+                // Reset split options
+                document.querySelectorAll('.split-option').forEach(option => {
+                    option.classList.remove('border-red-500', 'bg-red-50');
+                });
+            }
+        }
+        
+        // Initialize the PDF splitter
+        const pdfSplitter = new PDFSplitter();
+    </script>
+</body>
+</html>

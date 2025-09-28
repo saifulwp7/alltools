@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF to Word - PDF Tools</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .drag-area { transition: all 0.3s ease; }
+        .drag-area.dragover { 
+            border-color: #ef4444; 
+            background-color: #fef2f2; 
+            transform: scale(1.02);
+        }
+        .file-item { animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .progress-bar { transition: width 0.3s ease; }
+        .format-option { transition: all 0.3s ease; }
+        .format-option:hover { transform: translateY(-2px); }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <a href="index.php" class="flex-shrink-0">
+                        <h1 class="text-2xl font-bold text-gray-900">
+                            <i class="fas fa-file-pdf text-red-500 mr-2"></i>
+                            PDF Tools
+                        </h1>
+                    </a>
+                    <div class="ml-6">
+                        <span class="text-gray-500">/</span>
+                        <span class="ml-2 text-gray-700 font-medium">PDF to Word</span>
+                    </div>
+                </div>
+                <a href="index.php" class="text-gray-600 hover:text-blue-600 transition-colors">
+                    <i class="fas fa-arrow-left mr-2"></i>
+                    Back to Tools
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-6xl mx-auto py-8 px-4">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">PDF to Word</h1>
+            <p class="text-gray-600">
+                Convert PDF to <span class="text-blue-600 font-medium">editable Word documents</span> with perfect formatting preservation.
+            </p>
+        </div>
+
+        <!-- Upload Area -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mb-8">
+            <div id="uploadArea" class="drag-area border-2 border-dashed border-gray-300 rounded-xl p-16 text-center cursor-pointer hover:border-red-400 transition-colors">
+                <div id="uploadContent">
+                    <h3 class="text-xl font-semibold text-gray-700 mb-4">Select PDF files</h3>
+                    <p class="text-gray-500 mb-6">or drop files here</p>
+                    <button type="button" class="bg-red-500 text-white px-8 py-3 rounded-lg hover:bg-red-600 transition-colors font-medium">
+                        Select PDF files
+                    </button>
+                </div>
+                <input type="file" id="fileInput" multiple accept=".pdf" class="hidden">
+            </div>
+            
+            <!-- Cloud Storage Options -->
+            <div class="mt-6">
+                <p class="text-center text-gray-500 text-sm mb-4">or add from</p>
+                <div class="flex justify-center space-x-4">
+                    <button class="flex items-center px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                        <i class="fab fa-google-drive text-blue-500 mr-2"></i>
+                        <span class="text-sm text-gray-700">Google Drive</span>
+                    </button>
+                    <button class="flex items-center px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                        <i class="fab fa-dropbox text-blue-600 mr-2"></i>
+                        <span class="text-sm text-gray-700">Dropbox</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- File List -->
+            <div id="fileList" class="mt-8 hidden">
+                <div class="flex items-center justify-between mb-6">
+                    <h4 class="text-lg font-semibold text-gray-900">Selected Files</h4>
+                    <button id="addMoreBtn" class="bg-gray-700 text-white px-4 py-2 rounded-lg hover:bg-gray-800 transition-colors text-sm">
+                        <i class="fas fa-plus mr-2"></i>
+                        Add more files
+                    </button>
+                </div>
+                <div id="fileItems" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 mb-8"></div>
+            </div>
+        </div>
+
+        <!-- Conversion Options -->
+        <div id="conversionOptions" class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mb-8 hidden">
+            <h3 class="text-xl font-semibold text-gray-900 mb-6">Choose output format</h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="format-option border-2 border-blue-500 bg-blue-50 rounded-lg p-6 cursor-pointer" data-format="docx">
+                    <div class="flex items-center">
+                        <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mr-4">
+                            <i class="fas fa-file-word text-blue-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-gray-900 mb-1">Word Document (.docx)</h4>
+                            <p class="text-sm text-gray-600">Modern Word format with full editing capabilities</p>
+                            <div class="mt-2">
+                                <span class="bg-blue-500 text-white px-2 py-1 rounded text-xs">Recommended</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="format-option border-2 border-gray-200 rounded-lg p-6 cursor-pointer hover:border-blue-400 transition-colors" data-format="doc">
+                    <div class="flex items-center">
+                        <div class="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center mr-4">
+                            <i class="fas fa-file-word text-gray-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-gray-900 mb-1">Word 97-2003 (.doc)</h4>
+                            <p class="text-sm text-gray-600">Compatible with older versions of Word</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Advanced Options -->
+            <div class="border-t pt-6 mb-8">
+                <button id="advancedToggle" class="flex items-center text-gray-600 hover:text-gray-800 transition-colors">
+                    <i class="fas fa-cog mr-2"></i>
+                    <span>Advanced Options</span>
+                    <i class="fas fa-chevron-down ml-2 transform transition-transform" id="advancedIcon"></i>
+                </button>
+                
+                <div id="advancedOptions" class="mt-4 hidden">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">OCR Language</label>
+                            <select class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="auto" selected>Auto-detect</option>
+                                <option value="en">English</option>
+                                <option value="es">Spanish</option>
+                                <option value="fr">French</option>
+                                <option value="de">German</option>
+                                <option value="it">Italian</option>
+                                <option value="pt">Portuguese</option>
+                                <option value="ru">Russian</option>
+                                <option value="zh">Chinese</option>
+                                <option value="ja">Japanese</option>
+                                <option value="ar">Arabic</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Layout Mode</label>
+                            <select class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="accurate" selected>Accurate (preserve layout)</option>
+                                <option value="flowing">Flowing (editable text)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 space-y-3">
+                        <label class="flex items-center">
+                            <input type="checkbox" class="w-4 h-4 text-blue-600 rounded focus:ring-blue-500" checked>
+                            <span class="ml-2 text-sm text-gray-700">Preserve images</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" class="w-4 h-4 text-blue-600 rounded focus:ring-blue-500" checked>
+                            <span class="ml-2 text-sm text-gray-700">Preserve formatting</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" class="w-4 h-4 text-blue-600 rounded focus:ring-blue-500">
+                            <span class="ml-2 text-sm text-gray-700">Extract tables as editable</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Convert Button -->
+            <div class="text-right">
+                <button id="convertBtn" class="bg-red-500 text-white px-8 py-3 rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium">
+                    <i class="fas fa-exchange-alt mr-2"></i>
+                    Convert to Word
+                </button>
+            </div>
+        </div>
+
+        <!-- Progress -->
+        <div id="progressArea" class="bg-white rounded-2xl shadow-lg p-8 hidden">
+            <div class="text-center mb-6">
+                <i class="fas fa-cog fa-spin text-4xl text-red-600 mb-4"></i>
+                <h3 class="text-xl font-semibold text-gray-900">Converting to Word...</h3>
+                <p class="text-gray-600">Please wait while we process your documents</p>
+            </div>
+            
+            <div class="w-full bg-gray-200 rounded-full h-3">
+                <div id="progressBar" class="progress-bar bg-red-600 h-3 rounded-full" style="width: 0%"></div>
+            </div>
+            <div id="progressText" class="text-center mt-2 text-sm text-gray-600">0%</div>
+        </div>
+
+        <!-- Result -->
+        <div id="resultArea" class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 hidden">
+            <div class="text-center">
+                <h3 class="text-2xl font-bold text-gray-900 mb-4">Conversion completed!</h3>
+                
+                <div id="resultFiles" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mb-8">
+                    <!-- Converted files will be populated by JavaScript -->
+                </div>
+                
+                <div class="flex justify-center mb-6">
+                    <button onclick="pdfToWordConverter.reset()" class="bg-gray-100 hover:bg-gray-200 p-2 rounded-lg mr-2">
+                        <i class="fas fa-arrow-left text-gray-600"></i>
+                    </button>
+                    <button id="downloadAllBtn" class="bg-red-500 text-white px-8 py-3 rounded-lg hover:bg-red-600 transition-colors font-medium">
+                        <i class="fas fa-download mr-2"></i>
+                        Download all files
+                    </button>
+                </div>
+                
+                <!-- Continue to section -->
+                <div class="border-t pt-8">
+                    <h4 class="text-lg font-semibold text-gray-900 mb-6">Continue to...</h4>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <a href="word-to-pdf.html" class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                            <div class="w-8 h-8 bg-red-100 rounded flex items-center justify-center mr-3">
+                                <i class="fas fa-file-pdf text-red-600 text-sm"></i>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700">Word to PDF</span>
+                        </a>
+                        <a href="pdf-to-excel.html" class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                            <div class="w-8 h-8 bg-green-100 rounded flex items-center justify-center mr-3">
+                                <i class="fas fa-file-excel text-green-600 text-sm"></i>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700">PDF to Excel</span>
+                        </a>
+                        <a href="pdf-to-powerpoint.html" class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                            <div class="w-8 h-8 bg-orange-100 rounded flex items-center justify-center mr-3">
+                                <i class="fas fa-file-powerpoint text-orange-600 text-sm"></i>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700">PDF to PowerPoint</span>
+                        </a>
+                    </div>
+                    <div class="mt-4 text-center">
+                        <a href="index.php" class="text-red-500 hover:text-red-600 text-sm font-medium">See more</a>
+                    </div>
+                </div>
+                
+                <div class="mt-8">
+                    <button id="newConvertBtn" class="bg-gray-100 text-gray-700 px-6 py-2 rounded-lg hover:bg-gray-200 transition-colors">
+                        <i class="fas fa-plus mr-2"></i>
+                        Convert More Files
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features -->
+        <div class="mt-16">
+            <h2 class="text-2xl font-bold text-gray-900 text-center mb-8">Why Choose Our PDF to Word Converter?</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="text-center">
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-eye text-blue-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 mb-2">Perfect Formatting</h3>
+                    <p class="text-gray-600">Advanced OCR technology preserves layout and formatting</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-edit text-green-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 mb-2">Fully Editable</h3>
+                    <p class="text-gray-600">Convert to fully editable Word documents with selectable text</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-language text-purple-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 mb-2">Multi-Language</h3>
+                    <p class="text-gray-600">Supports 50+ languages with accurate text recognition</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // PDF to Word Converter JavaScript
+        class PDFToWordConverter {
+            constructor() {
+                this.files = [];
+                this.outputFormat = 'docx';
+                this.init();
+            }
+            
+            init() {
+                this.setupEventListeners();
+            }
+            
+            setupEventListeners() {
+                const uploadArea = document.getElementById('uploadArea');
+                const fileInput = document.getElementById('fileInput');
+                const convertBtn = document.getElementById('convertBtn');
+                const newConvertBtn = document.getElementById('newConvertBtn');
+                const addMoreBtn = document.getElementById('addMoreBtn');
+                const formatOptions = document.querySelectorAll('.format-option');
+                const advancedToggle = document.getElementById('advancedToggle');
+                
+                // Upload area click
+                uploadArea.addEventListener('click', () => fileInput.click());
+                
+                // File input change
+                fileInput.addEventListener('change', (e) => this.handleFiles(e.target.files));
+                
+                // Add more files button
+                if (addMoreBtn) {
+                    addMoreBtn.addEventListener('click', () => fileInput.click());
+                }
+                
+                // Drag and drop
+                uploadArea.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    uploadArea.classList.add('dragover');
+                });
+                
+                uploadArea.addEventListener('dragleave', () => {
+                    uploadArea.classList.remove('dragover');
+                });
+                
+                uploadArea.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    uploadArea.classList.remove('dragover');
+                    this.handleFiles(e.dataTransfer.files);
+                });
+                
+                // Format options
+                formatOptions.forEach(option => {
+                    option.addEventListener('click', () => this.selectFormat(option.dataset.format));
+                });
+                
+                // Advanced options toggle
+                advancedToggle.addEventListener('click', () => this.toggleAdvancedOptions());
+                
+                // Convert button
+                convertBtn.addEventListener('click', () => this.convertFiles());
+                
+                // New convert button
+                if (newConvertBtn) {
+                    newConvertBtn.addEventListener('click', () => this.reset());
+                }
+            }
+            
+            handleFiles(fileList) {
+                const validFiles = Array.from(fileList).filter(file => {
+                    if (file.type !== 'application/pdf') {
+                        this.showError('Please select only PDF files');
+                        return false;
+                    }
+                    if (file.size > 50 * 1024 * 1024) { // 50MB limit
+                        this.showError('File size must be less than 50MB');
+                        return false;
+                    }
+                    return true;
+                });
+                
+                if (validFiles.length === 0) return;
+                
+                this.files = [...this.files, ...validFiles];
+                this.updateFileList();
+                this.showFileList();
+                this.showConversionOptions();
+            }
+            
+            updateFileList() {
+                const fileItems = document.getElementById('fileItems');
+                fileItems.innerHTML = '';
+                
+                this.files.forEach((file, index) => {
+                    const fileItem = document.createElement('div');
+                    fileItem.className = 'file-item bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow';
+                    
+                    const fileName = file.name.length > 20 ? file.name.substring(0, 17) + '...' : file.name;
+                    
+                    fileItem.innerHTML = `
+                        <div class="text-center">
+                            <div class="w-full h-24 bg-gray-100 rounded-lg mb-3 flex items-center justify-center border-2 border-dashed border-gray-300">
+                                <i class="fas fa-file-pdf text-red-500 text-2xl"></i>
+                            </div>
+                            <div class="text-xs font-medium text-gray-900 mb-1">${fileName}</div>
+                            <div class="text-xs text-gray-500 mb-2">${this.formatFileSize(file.size)}</div>
+                            <button onclick="pdfToWordConverter.removeFile(${index})" class="text-red-500 hover:text-red-700 text-xs">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    `;
+                    
+                    fileItems.appendChild(fileItem);
+                });
+            }
+            
+            removeFile(index) {
+                this.files.splice(index, 1);
+                this.updateFileList();
+                
+                if (this.files.length === 0) {
+                    this.hideFileList();
+                    this.hideConversionOptions();
+                }
+            }
+            
+            showFileList() {
+                document.getElementById('fileList').classList.remove('hidden');
+            }
+            
+            hideFileList() {
+                document.getElementById('fileList').classList.add('hidden');
+            }
+            
+            showConversionOptions() {
+                document.getElementById('conversionOptions').classList.remove('hidden');
+            }
+            
+            hideConversionOptions() {
+                document.getElementById('conversionOptions').classList.add('hidden');
+            }
+            
+            selectFormat(format) {
+                this.outputFormat = format;
+                
+                // Update UI
+                document.querySelectorAll('.format-option').forEach(option => {
+                    option.classList.remove('border-blue-500', 'bg-blue-50');
+                });
+                
+                document.querySelector(`[data-format="${format}"]`).classList.add('border-blue-500', 'bg-blue-50');
+            }
+            
+            toggleAdvancedOptions() {
+                const advancedOptions = document.getElementById('advancedOptions');
+                const advancedIcon = document.getElementById('advancedIcon');
+                
+                if (advancedOptions.classList.contains('hidden')) {
+                    advancedOptions.classList.remove('hidden');
+                    advancedIcon.classList.add('rotate-180');
+                } else {
+                    advancedOptions.classList.add('hidden');
+                    advancedIcon.classList.remove('rotate-180');
+                }
+            }
+            
+            async convertFiles() {
+                if (this.files.length === 0) {
+                    this.showError('Please select at least one PDF file');
+                    return;
+                }
+                
+                this.showProgress();
+                
+                // Simulate conversion process for demo
+                setTimeout(() => {
+                    this.showResult();
+                }, 4000);
+            }
+            
+            showProgress() {
+                document.getElementById('progressArea').classList.remove('hidden');
+                
+                // Simulate progress
+                let progress = 0;
+                const interval = setInterval(() => {
+                    progress += Math.random() * 20;
+                    if (progress > 90) progress = 90;
+                    
+                    document.getElementById('progressBar').style.width = progress + '%';
+                    document.getElementById('progressText').textContent = Math.round(progress) + '%';
+                }, 700);
+                
+                // Store interval for cleanup
+                this.progressInterval = interval;
+            }
+            
+            hideProgress() {
+                document.getElementById('progressArea').classList.add('hidden');
+                if (this.progressInterval) {
+                    clearInterval(this.progressInterval);
+                }
+            }
+            
+            showResult() {
+                this.hideProgress();
+                
+                // Complete progress bar
+                document.getElementById('progressBar').style.width = '100%';
+                document.getElementById('progressText').textContent = '100%';
+                
+                // Generate result files
+                const resultFiles = document.getElementById('resultFiles');
+                resultFiles.innerHTML = '';
+                
+                this.files.forEach((file, index) => {
+                    const fileItem = document.createElement('div');
+                    fileItem.className = 'bg-gray-50 border border-gray-200 rounded-lg p-4 text-center';
+                    
+                    const baseName = file.name.replace('.pdf', '');
+                    const outputName = `${baseName}.${this.outputFormat}`;
+                    
+                    fileItem.innerHTML = `
+                        <div class="w-full h-20 bg-white rounded-lg mb-3 flex items-center justify-center border-2 border-dashed border-gray-300">
+                            <i class="fas fa-file-word text-blue-500 text-xl"></i>
+                        </div>
+                        <div class="text-xs font-medium text-gray-900 mb-2">${outputName.length > 20 ? outputName.substring(0, 17) + '...' : outputName}</div>
+                        <button class="bg-red-500 text-white px-3 py-1 rounded text-xs hover:bg-red-600 transition-colors">
+                            <i class="fas fa-download mr-1"></i>Download
+                        </button>
+                    `;
+                    
+                    resultFiles.appendChild(fileItem);
+                });
+                
+                document.getElementById('resultArea').classList.remove('hidden');
+            }
+            
+            showError(message) {
+                alert('Error: ' + message);
+            }
+            
+            formatFileSize(bytes) {
+                const units = ['B', 'KB', 'MB', 'GB'];
+                let size = bytes;
+                let unitIndex = 0;
+                
+                while (size >= 1024 && unitIndex < units.length - 1) {
+                    size /= 1024;
+                    unitIndex++;
+                }
+                
+                return Math.round(size * 100) / 100 + ' ' + units[unitIndex];
+            }
+            
+            reset() {
+                this.files = [];
+                this.outputFormat = 'docx';
+                
+                this.hideFileList();
+                this.hideConversionOptions();
+                document.getElementById('resultArea').classList.add('hidden');
+                document.getElementById('progressArea').classList.add('hidden');
+                document.getElementById('fileInput').value = '';
+                
+                // Reset format options
+                document.querySelectorAll('.format-option').forEach(option => {
+                    option.classList.remove('border-blue-500', 'bg-blue-50');
+                });
+                document.querySelector('[data-format="docx"]').classList.add('border-blue-500', 'bg-blue-50');
+                
+                // Reset advanced options
+                document.getElementById('advancedOptions').classList.add('hidden');
+                document.getElementById('advancedIcon').classList.remove('rotate-180');
+            }
+        }
+        
+        // Initialize the PDF to Word converter
+        const pdfToWordConverter = new PDFToWordConverter();
+    </script>
+</body>
+</html>
